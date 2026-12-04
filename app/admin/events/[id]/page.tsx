@@ -25,6 +25,7 @@ import { formatInr, formatIst } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EventSocialCard } from "@/components/admin/event-social-card";
+import { reviewCompletion } from "./completion-action";
 
 export const metadata: Metadata = { title: "Event review" };
 type Props = {
@@ -63,6 +64,11 @@ async function Review({ params, searchParams }: Props) {
   const { event, host, tickets, request, history, hasOrders, grossPaise } = review;
   const admin = account.profile.role === "admin";
   const service = createServiceClient();
+  const { data: completion } = await client
+    .from("event_completions")
+    .select("status,photo_paths,submitted_at,review_note")
+    .eq("event_id", id)
+    .maybeSingle();
   const [pause, rules, refundEvent] = await Promise.all([
     loadRefundPause(client, id),
     readRefundRules(service, id),
@@ -102,6 +108,58 @@ async function Review({ params, searchParams }: Props) {
           {statusLabel(event.status, event.ends_at, event.starts_at)}
         </p>
       </div>
+      {completion && (
+        <Card className="space-y-3">
+          <h2 className="text-xl font-bold">Event completion photos</h2>
+          <p>
+            Review status {completion.status}. {completion.review_note}
+          </p>
+          <div className="flex flex-wrap gap-3">
+            {completion.photo_paths.map((_path, index) => (
+              <a
+                key={index}
+                className="font-semibold text-teal underline"
+                href={`/admin/events/${id}/completion-photo/${index}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                View photo {index + 1}
+              </a>
+            ))}
+          </div>
+          {completion.status === "pending" && (
+            <form action={reviewCompletion} className="space-y-3">
+              <input type="hidden" name="event" value={id} />
+              <label className="block">
+                Review note
+                <textarea
+                  name="reason"
+                  maxLength={1000}
+                  className="mt-1 block w-full rounded-lg border border-line p-2"
+                />
+              </label>
+              <div className="flex gap-3">
+                <button
+                  type="submit"
+                  name="decision"
+                  value="approve"
+                  className="rounded-lg bg-teal px-4 py-2 font-bold text-white"
+                >
+                  Confirm event happened
+                </button>
+                <button
+                  type="submit"
+                  name="decision"
+                  value="reject"
+                  className="rounded-lg border border-line px-4 py-2 font-bold"
+                >
+                  Reject photos
+                </button>
+              </div>
+            </form>
+          )}
+        </Card>
+      )}
       <div className="grid gap-5 md:grid-cols-2">
         <EventMedia title={event.title} posterKey={event.poster_key} theme={event.theme} />
         <Card className="space-y-3">

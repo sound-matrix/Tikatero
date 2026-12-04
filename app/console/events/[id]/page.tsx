@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { loadEventSales } from "@/lib/payouts/read";
 import { loadRefundDesk } from "@/lib/refunds/desk";
 import { RefundDeskView } from "@/components/refunds/refund-desk";
+import { CompletionForm } from "./completion-form";
+import { Card } from "@/components/ui/card";
 
 export const metadata: Metadata = { title: "Event sales" };
 
@@ -42,10 +44,36 @@ async function EventSales({
   ]);
   const ownsEvent = event && account.organisers.some((org) => org.id === event.organiser_id);
   const request = ownsEvent ? await latestRemovalRequest(client, id) : null;
+  const { data: completion } = ownsEvent
+    ? await client
+        .from("event_completions")
+        .select("status,review_note")
+        .eq("event_id", id)
+        .maybeSingle()
+    : { data: null };
+  const canComplete = event && (event.status === "published" || event.status === "ended");
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 md:px-8">
       <p className="text-sm font-bold uppercase tracking-widest text-teal">Event sales</p>
       <LiveSalesFigures initial={sales} />
+      {ownsEvent && canComplete && (
+        <Card className="space-y-3">
+          <h2 className="text-xl font-bold">Complete your event</h2>
+          {completion && completion.status !== "rejected" ? (
+            <p role="status">
+              Photo review {completion.status}.
+              {completion.review_note && ` ${completion.review_note}`}
+            </p>
+          ) : (
+            <>
+              {completion?.review_note && (
+                <p role="alert">Photos rejected. {completion.review_note}</p>
+              )}
+              <CompletionForm eventId={id} />
+            </>
+          )}
+        </Card>
+      )}
       {event && ownsEvent && (
         <EventModeration
           event={event}
