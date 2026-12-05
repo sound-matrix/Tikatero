@@ -18,8 +18,15 @@ async function Flow({ searchParams }: { searchParams: Promise<{ organiser?: stri
         <h1 className="text-3xl font-bold">
           Verification {org.kyc_status === "approved" ? "complete" : "closed"}
         </h1>
-        <p className="my-4">Please contact support if you need to change your details.</p>
-        <Button href="/me">Your account</Button>
+        <p className="my-4">Please contact support if you need to change your identity details.</p>
+        {org.kyc_status === "approved" && (
+          <p className="mb-4">
+            Confirm your verified bank account in Your earnings before receiving ticket payouts.
+          </p>
+        )}
+        <Button href={org.kyc_status === "approved" ? "/console/payouts" : "/me"}>
+          {org.kyc_status === "approved" ? "Confirm bank details" : "Your account"}
+        </Button>
       </main>
     );
   const { data: organiser } = await client

@@ -7,6 +7,7 @@ const publicMediaBase = mediaBase ? new URL(mediaBase) : null;
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   serverExternalPackages: ["@react-pdf/renderer"],
   // Resolve event visibility in metadata before sending headers: missing/draft/paused
   // event URLs must return HTTP 404, including to ordinary browsers.

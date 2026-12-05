@@ -6,6 +6,32 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: AccountTables & {
+      event_completions: {
+        Row: {
+          event_id: string;
+          organiser_id: string;
+          submitted_by: string;
+          submitted_at: string;
+          photo_paths: string[];
+          status: string;
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          review_note: string | null;
+        };
+        Insert: {
+          event_id: string;
+          organiser_id: string;
+          submitted_by: string;
+          photo_paths: string[];
+          submitted_at?: string;
+          status?: string;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          review_note?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["event_completions"]["Insert"]>;
+        Relationships: [];
+      };
       order_outbox: {
         Row: {
           id: string;
@@ -1793,6 +1819,11 @@ export type Database = {
       };
     };
     Functions: AccountFunctions & {
+      submit_event_completion: { Args: { p_event: string; p_paths: string[] }; Returns: undefined };
+      review_event_completion: {
+        Args: { p_event: string; p_approved: boolean; p_note: string };
+        Returns: undefined;
+      };
       admin_update_payment_settings: {
         Args: { p_mode: string; p_gateway: string; p_days: number; p_reason: string };
         Returns: undefined;
@@ -1943,7 +1974,10 @@ export type Database = {
       };
       admin_social_retry: { Args: { p_id: string }; Returns: undefined };
       admin_social_skip: { Args: { p_id: string; p_reason: string }; Returns: undefined };
-      admin_social_update_caption: { Args: { p_id: string; p_caption: string }; Returns: undefined };
+      admin_social_update_caption: {
+        Args: { p_id: string; p_caption: string };
+        Returns: undefined;
+      };
       admin_social_queue_event: { Args: { p_event_id: string }; Returns: undefined };
       admin_set_event_social: {
         Args: {

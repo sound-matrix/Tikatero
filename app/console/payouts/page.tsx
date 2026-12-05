@@ -148,6 +148,11 @@ async function Payouts({ searchParams }: Props) {
       </Card>
       {!!hosts?.length && (
         <Card>
+          <h2 className="mb-2 text-xl font-bold">Bank details for payouts</h2>
+          <p className="mb-3 text-sm text-muted">
+            Your bank account is collected during organiser verification. Confirm the verified
+            account here so Tikatero can send your earnings after event review.
+          </p>
           <PayoutBankForm
             hosts={hosts.map((host) => ({ id: host.id, title: host.display_name }))}
           />

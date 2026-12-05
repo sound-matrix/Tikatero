@@ -85,6 +85,28 @@ $$;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','f2500000-0000-4000-8000-000000000001',true);
+select throws_ok($$select pg_temp.pay(2500)$$,'P0001',
+  'All events in this payout need approved completion photos.',
+  'Unconfirmed events block real manual transfers');
+reset role;
+insert into public.event_completions(event_id,organiser_id,submitted_by,photo_paths,status)
+values ('f2520000-0000-4000-8000-000000000002','f2510000-0000-4000-8000-000000000001',
+  'f2500000-0000-4000-8000-000000000002',array['event-completions/f2520000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000001.jpg'],'approved'),
+  ('f2520000-0000-4000-8000-000000000003','f2510000-0000-4000-8000-000000000002',
+  'f2500000-0000-4000-8000-000000000005',array['event-completions/f2520000-0000-4000-8000-000000000003/00000000-0000-4000-8000-000000000002.jpg'],'approved');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','f2500000-0000-4000-8000-000000000002',true);
+select throws_ok($$select public.submit_event_completion('f2520000-0000-4000-8000-000000000001',
+  array['event-completions/f2520000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000001.jpg'])$$,
+  'P0001','Wait until the event has finished.','A host cannot close an upcoming event');
+select set_config('request.jwt.claim.sub','f2500000-0000-4000-8000-000000000005',true);
+select throws_ok($$select public.submit_event_completion('f2520000-0000-4000-8000-000000000002',
+  array['event-completions/f2520000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000001.jpg'])$$,
+  '42501','You cannot complete this event.','Another host cannot submit completion');
+reset role;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','f2500000-0000-4000-8000-000000000001',true);
 select is(jsonb_array_length(public.admin_payout_bank_details(null,'f2520000-0000-4000-8000-000000000001',false,true)),
   0,'An event with nothing due cannot export another event’s balance');
 select is(public.admin_payout_bank_details(null,'f2520000-0000-4000-8000-000000000002',false,true)#>>'{0,amount_paise}',
